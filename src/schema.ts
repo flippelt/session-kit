@@ -115,9 +115,25 @@ const terminalFileSchema = z.object({
   password: z.union([z.string(), z.number()]).transform((v) => String(v)).optional(),
   crackable: z.boolean().optional(),
   crackDC: z.number().optional(),
+  crackAttempts: z.number().int().positive().optional(),
+  checkDC: z.number().optional(),
   decryptGame: z.boolean().optional(),
   tracer: z.boolean().optional(),
+  // Nível lido pelo perfil de regras do cenário (terminal.rules): `security`
+  // no d20 Modern, `caliber` em perfis por calibre.
+  security: z.string().optional(),
+  caliber: z.number().int().min(1).optional(),
+  firewall: z.union([z.string().min(1), z.literal(true)]).optional(),
+  saveDC: z.number().optional(),
+  firewallEffect: z.enum(['alert', 'lockout', 'trace']).optional(),
+  firewallMessage: z.string().optional(),
 })
+
+// Perfil de regras do rpgterm-engine: `system` + níveis padrão dos arquivos
+// trancados (ex.: { system: d20modern, security: average }).
+const terminalRulesSchema = z
+  .object({ system: z.string().min(1) })
+  .catchall(z.union([z.string(), z.number()]))
 
 const lancerDocSchema = z.object({
   slug: idString,
@@ -170,6 +186,7 @@ export const KitSchema = z.object({
       motd: z.array(z.string()).optional(),
       header: z.string().optional(),
       commands: z.record(z.string(), z.array(z.string())).optional(),
+      rules: terminalRulesSchema.optional(),
       files: z.array(terminalFileSchema),
     })
     .optional(),
