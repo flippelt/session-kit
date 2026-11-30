@@ -190,6 +190,8 @@
       const QUEST_STATUS = ['ativa', 'pausada', 'parcial', 'concluida', 'falhou'];
       const TREATMENTS = ['text', 'color', 'image', 'crt'];
       const VARIANTS = ['', 'typewriter', 'scroll', 'terminal', 'sacred', 'auto'];
+      const SECURITY_LEVELS = ['minimum', 'average', 'exceptional', 'maximum'];
+      const FIREWALL_EFFECTS = ['alert', 'lockout', 'trace'];
       const HANDOUTS = ['letter', 'poster', 'dataslate', 'plate', 'telegram', 'dossier', 'edict', 'newspaper', 'ticket'];
       const ABILS = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
       let mode = 'single';
@@ -242,7 +244,7 @@
         const raw = get(kit, path);
         const extra = opts.wide ? ' wide' : '';
         const dis = sessions[si].locked ? ' disabled' : '';
-        const siAttr = `data-si="${si}" data-path="${esc(path)}"`;
+        const siAttr = `data-si="${si}" data-path="${esc(path)}"${opts.unset ? ' data-unset="1"' : ''}`;
         if (t === 'textarea') {
           const data = opts.lines ? 'lines' : opts.tags ? 'tags' : 'string';
           const shown = opts.lines ? (raw || []).join('\n') : opts.tags ? (raw || []).join(', ') : (raw ?? '');
@@ -424,6 +426,12 @@
             ${F('Tema', 'terminal.theme')}${F('ID', 'terminal.id')}${F('Nome', 'terminal.name')}
             ${F('Cabeçalho', 'terminal.header')}
             ${F('MOTD (uma linha por linha)', 'terminal.motd', { type: 'textarea', lines: true, rows: 6, wide: true })}
+          </div>
+          <p class="inner-label">Regras (perfil do rpgterm-engine)</p>
+          <div class="grid">
+            ${F('Sistema de regras', 'terminal.rules.system', { unset: true })}
+            ${F('Segurança padrão (d20modern)', 'terminal.rules.security', { type: 'select', options: SECURITY_LEVELS, optional: true, unset: true })}
+            ${F('Calibre padrão', 'terminal.rules.caliber', { type: 'number' })}
           </div>`) +
           `<p class="inner-label">Comandos</p>` +
           cmds.map(([name, lines], i) => block(s, si, 'cmd.' + i, 'Comando · ' + name,
@@ -435,7 +443,7 @@
           (s.locked ? '' : `<button type="button" class="add" data-act="add-cmd" data-si="${si}">+ Comando</button>`) +
           `<p class="inner-label">Arquivos</p>` +
           files.map((sc, i) => block(s, si, 'tfiles.' + i, 'Arquivo · ' + (sc.path || String(i + 1)),
-            subOf([sc.locked ? 'travado' : 'aberto', sc.password ? 'senha' : '', sc.crackDC != null ? 'DC ' + sc.crackDC : '', sc.tracer ? 'tracer' : '']),
+            subOf([sc.locked ? 'travado' : 'aberto', sc.password ? 'senha' : '', sc.crackDC != null ? 'DC ' + sc.crackDC : '', sc.tracer ? 'tracer' : '', sc.firewall ? 'firewall' : '']),
             `<div class="grid">
               ${F('Caminho', 'terminal.files.' + i + '.path')}${F('Senha', 'terminal.files.' + i + '.password')}
               ${F('DC do crack', 'terminal.files.' + i + '.crackDC', { type: 'number' })}
@@ -444,6 +452,14 @@
               ${F('Crackável', 'terminal.files.' + i + '.crackable', { type: 'check' })}
               ${F('Jogo de decrypt', 'terminal.files.' + i + '.decryptGame', { type: 'check' })}
               ${F('Tracer', 'terminal.files.' + i + '.tracer', { type: 'check' })}
+              ${F('Tentativas de crack', 'terminal.files.' + i + '.crackAttempts', { type: 'number' })}
+              ${F('DC do scan (check)', 'terminal.files.' + i + '.checkDC', { type: 'number' })}
+              ${F('Segurança (d20modern)', 'terminal.files.' + i + '.security', { type: 'select', options: SECURITY_LEVELS, optional: true, unset: true })}
+              ${F('Calibre', 'terminal.files.' + i + '.caliber', { type: 'number' })}
+              ${F('Firewall (nome)', 'terminal.files.' + i + '.firewall', { unset: true })}
+              ${F('DC do save do firewall', 'terminal.files.' + i + '.saveDC', { type: 'number' })}
+              ${F('Efeito da falha', 'terminal.files.' + i + '.firewallEffect', { type: 'select', options: FIREWALL_EFFECTS, optional: true, unset: true })}
+              ${F('Mensagem da falha', 'terminal.files.' + i + '.firewallMessage', { unset: true, wide: true })}
             </div>`, 'tfiles', i)).join('') +
           (s.locked ? '' : `<button type="button" class="add" data-act="add-file" data-si="${si}">+ Arquivo</button>`);
 
@@ -718,6 +734,8 @@
         else if (type === 'tags') value = el.value.split(',').map((x) => x.trim()).filter(Boolean);
         else if (type === 'lines') value = el.value.split('\n');
         else value = el.value;
+        // Optional fields the schema rejects when empty: clearing removes the key.
+        if (el.dataset.unset && value === '') value = undefined;
         if (path.endsWith('.treatment.kind')) {
           const prefix = path.slice(0, -5);
           if (value === 'text') set(kit, prefix, { kind: 'text', text: '' });
@@ -728,6 +746,8 @@
           return;
         }
         set(kit, path, value);
+        // Without a system the rules block means nothing (and fails the schema).
+        if (path === 'terminal.rules.system' && value === undefined && kit.terminal) delete kit.terminal.rules;
         if (path === 'title' && !kit.id) kit.id = slugify(value);
         if (path === 'campaign.name' && kit.campaign && !kit.campaign.id) kit.campaign.id = slugify(value);
       }

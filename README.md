@@ -127,7 +127,12 @@ Blocos de conteúdo:
 - `scenes[]` — tratamentos `text` / `color` / `image` / `crt` (iguais ao GMCR)
 - `entries[]` — `lore` · `npcs` · `characters` · `events` · `maps` (codex)
 - `quests[]`, `parties[]`, `party[]`, `briefing` — guild-briefings
-- `terminal` — cenário ITR (arquivos com `locked` / `crackable` / `password`)
+- `terminal` — cenário ITR (arquivos com `locked` / `crackable` / `password` /
+  `crackDC` / `checkDC` / `tracer`). `terminal.rules` liga um perfil de regras
+  do rpgterm-engine (ex.: `{ system: d20modern, security: average }`), e cada
+  arquivo pode trazer o nível (`security`, `caliber`) e um firewall
+  (`firewall`, `saveDC`, `firewallEffect: alert | lockout | trace`,
+  `firewallMessage`)
 - `handouts[]` — mesa-press
 - `lancer.mission` / `lancer.events[]` — lancer-briefings
 

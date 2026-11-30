@@ -201,6 +201,77 @@ terminal:
     expect(() => compileKit(hijacked)).toThrow(/inseguro/)
   })
 
+  it('repassa terminal.rules e os campos de firewall ao ITR', () => {
+    const kit = parseKitYaml(`
+id: x
+title: T
+campaign:
+  id: c
+  name: C
+terminal:
+  theme: ibm
+  id: box
+  name: Box
+  rules:
+    system: d20modern
+    security: average
+  files:
+    - path: vault.dat
+      content: segredo
+      locked: true
+      security: exceptional
+      checkDC: 14
+      firewall: Authorization Policy
+      saveDC: 12
+      firewallEffect: lockout
+    - path: open.txt
+      content: aberto
+`)
+    const files = compileKit(kit)
+    const scenario = JSON.parse(files.find((f) => f.path.endsWith('scenario.json'))!.content) as {
+      rules?: Record<string, unknown>
+    }
+    expect(scenario.rules).toEqual({ system: 'd20modern', security: 'average' })
+    const vault = files.find((f) => f.path.endsWith('vault.dat'))!.content
+    expect(frontmatter(vault)).toEqual({
+      locked: true,
+      checkDC: 14,
+      security: 'exceptional',
+      firewall: 'Authorization Policy',
+      saveDC: 12,
+      firewallEffect: 'lockout',
+    })
+    expect(files.find((f) => f.path.endsWith('open.txt'))!.content).not.toMatch(/^---/)
+  })
+
+  it('sem terminal.rules o scenario.json não ganha a chave', () => {
+    const scenario = JSON.parse(
+      compileKit(loadKitFile(exampleKitPath)).find((f) => f.path.endsWith('scenario.json'))!.content,
+    ) as Record<string, unknown>
+    expect(scenario).not.toHaveProperty('rules')
+  })
+
+  it('rejeita firewallEffect desconhecido', () => {
+    expect(() =>
+      parseKitYaml(`
+id: x
+title: T
+campaign:
+  id: c
+  name: C
+terminal:
+  theme: ibm
+  id: box
+  name: Box
+  files:
+    - path: a.dat
+      content: a
+      firewall: X
+      firewallEffect: nuke
+`),
+    ).toThrow()
+  })
+
   it('rejeita chaves --emit desconhecidas', () => {
     expect(() => parseEmitList('gmcr,foo')).toThrow(/desconhecido/)
   })
